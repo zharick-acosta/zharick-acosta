@@ -1,0 +1,13 @@
+{
+  "name": "contributions-chart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-chart.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.4",
+    "chartjs-node-canvas": "^4.1.6"
+  }
+}
