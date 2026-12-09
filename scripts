@@ -1,0 +1,129 @@
+import { ChartJSNodeCanvas } from "chartjs-node-canvas";
+import fs from "fs";
+import path from "path";
+
+const USERNAME = process.env.GH_USERNAME;
+const TOKEN = process.env.GH_TOKEN;
+
+if (!USERNAME || !TOKEN) {
+  console.error("Falta GH_USERNAME o GH_TOKEN en las variables de entorno.");
+  process.exit(1);
+}
+
+const query = `
+  query($login: String!) {
+    user(login: $login) {
+      contributionsCollection {
+        contributionCalendar {
+          weeks {
+            contributionDays {
+              date
+              contributionCount
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+async function fetchContributions() {
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `bearer ${TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query, variables: { login: USERNAME } }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`GitHub API respondió ${res.status}: ${await res.text()}`);
+  }
+
+  const json = await res.json();
+  if (json.errors) {
+    throw new Error(JSON.stringify(json.errors));
+  }
+
+  return json.data.user.contributionsCollection.contributionCalendar.weeks;
+}
+
+function aggregateByWeek(weeks) {
+  return weeks.map((week) => {
+    const total = week.contributionDays.reduce((sum, d) => sum + d.contributionCount, 0);
+    const firstDay = week.contributionDays[0]?.date ?? "";
+    return { label: firstDay.slice(5), total }; // MM-DD
+  });
+}
+
+async function main() {
+  const weeks = await fetchContributions();
+  const data = aggregateByWeek(weeks);
+
+  const width = 900;
+  const height = 320;
+  const chartCallback = (ChartJS) => {
+    ChartJS.defaults.font.family = "Arial";
+  };
+  const canvasRenderService = new ChartJSNodeCanvas({
+    width,
+    height,
+    backgroundColour: "white",
+    chartCallback,
+  });
+
+  const configuration = {
+    type: "line",
+    data: {
+      labels: data.map((d) => d.label),
+      datasets: [
+        {
+          label: "Contribuciones por semana",
+          data: data.map((d) => d.total),
+          borderColor: "#22376E",
+          backgroundColor: "rgba(34, 55, 110, 0.25)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          borderWidth: 2,
+        },
+      ],
+    },
+    options: {
+      plugins: {
+        legend: { display: false },
+        title: {
+          display: true,
+          text: `Actividad de contribuciones — últimas ${data.length} semanas`,
+          color: "#22376E",
+          font: { size: 16 },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { maxTicksLimit: 12, color: "#333" },
+          grid: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: "#333" },
+          grid: { color: "#eee" },
+        },
+      },
+    },
+  };
+
+  const image = await canvasRenderService.renderToBuffer(configuration);
+
+  const outDir = path.join(process.cwd(), "assets");
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "contributions-chart.png"), image);
+
+  console.log("Gráfico generado en assets/contributions-chart.png");
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
