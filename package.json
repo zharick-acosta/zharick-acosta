@@ -6,6 +6,6 @@
   "description": "Genera un gráfico PNG de contribuciones de GitHub con Chart.js",
   "dependencies": {
     "chartjs-node-canvas": "^4.1.6",
-    "chart.js": "^4.4.0"
+    "chart.js": "^3.9.1"
   }
 }
