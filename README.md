@@ -40,8 +40,13 @@ Soy **Zharick Acosta**, desarrolladora enfocada en construir soluciones web func
  
 <br>
 
- ## 📊 Estadísticas de GitHub
- 
+ ## 📈 Gráfico de contribuciones (actualizado cada 24h)
+
+<div align="center">
+
+<img src="assets/contributions-chart.png" alt="Gráfico de contribuciones" width="90%"/>
+
+</div>
 
 </div>
  
